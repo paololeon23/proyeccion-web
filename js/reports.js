@@ -36,6 +36,78 @@
     var p = String(iso || "").split("-");
     return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : "";
   }
+  function pad2(n) { return n < 10 ? "0" + n : String(n); }
+  function isoFromDate(d) {
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  /** Lunes de la semana de `d` (semana laboral QBerries). */
+  function mondayOf(d) {
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var dow = (x.getDay() + 6) % 7;
+    x.setDate(x.getDate() - dow);
+    return x;
+  }
+  /** Número de semana ISO (lunes = inicio). */
+  function isoWeekNum(d) {
+    var x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    var day = x.getUTCDay() || 7;
+    x.setUTCDate(x.getUTCDate() + 4 - day);
+    var yearStart = new Date(Date.UTC(x.getUTCFullYear(), 0, 1));
+    return Math.ceil((((x - yearStart) / 86400000) + 1) / 7);
+  }
+  /** Ventana fija del gráfico diario: semana anterior + semana actual (14 días). */
+  function twoWeeksWindow() {
+    var mon = mondayOf(new Date());
+    var prev = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7);
+    var days = [];
+    var i;
+    for (i = 0; i < 14; i += 1) {
+      var d = new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + i);
+      days.push(isoFromDate(d));
+    }
+    return {
+      desde: days[0],
+      hasta: days[13],
+      days: days,
+      semanaPrev: isoWeekNum(prev),
+      semanaActual: isoWeekNum(mon),
+    };
+  }
+  /** Igual que filterRecords, pero fechas = 2 semanas fijas (ignora Desde/Hasta UI). */
+  function filterForDaysChart(records) {
+    var win = twoWeeksWindow();
+    var r = range();
+    var evList = null;
+    if (r.evaluador && r.evaluador !== "*") {
+      evList = (Array.isArray(r.evaluador) ? r.evaluador : String(r.evaluador).split("||"))
+        .map(function (n) { return fold(n); })
+        .filter(Boolean);
+    }
+    var tipoWant = r.tipo && r.tipo !== "*" ? canonTipo(r.tipo) : "";
+    return (records || []).filter(function (row) {
+      var f = dateKey(row.Fecha);
+      if (!f) return false;
+      if (f < win.desde || f > win.hasta) return false;
+      if (evList && evList.length && evList.indexOf(fold(row.Nombre)) < 0) return false;
+      if (tipoWant && canonTipo(row.Tipo) !== tipoWant) return false;
+      return true;
+    });
+  }
+  function buildDaysSeries(records) {
+    var win = twoWeeksWindow();
+    var byDay = {};
+    win.days.forEach(function (d) { byDay[d] = 0; });
+    filterForDaysChart(records).forEach(function (row) {
+      var f = dateKey(row.Fecha);
+      if (f && Object.prototype.hasOwnProperty.call(byDay, f)) byDay[f] += 1;
+    });
+    return {
+      win: win,
+      days: win.days.map(function (d) {
+        return { fecha: d, muestras: byDay[d] || 0 };
+      }),
+    };
+  }
   function range() {
     var a = document.getElementById("rep-desde");
     var b = document.getElementById("rep-hasta");
@@ -287,7 +359,19 @@
       });
     }
   }
-  function paintCharts(pack) {
+  function paintDaysRangeLabel(win) {
+    if (!win) return;
+    var title = document.getElementById("report-days-title");
+    if (title) {
+      title.textContent = "Ritmo de campo · Semana " + win.semanaPrev + " y " + win.semanaActual;
+    }
+    var el = document.getElementById("report-days-range");
+    if (el) {
+      el.textContent = "Sem. " + win.semanaPrev + "–" + win.semanaActual + " · " +
+        formatES(win.desde) + " → " + formatES(win.hasta);
+    }
+  }
+  function paintCharts(pack, allRecords) {
     ensureCharts();
     if (!chartUsers && !chartDays) return;
     var users = pack.users.slice(0, 12);
@@ -303,8 +387,11 @@
       chartUsers.update("none");
     }
     if (chartDays) {
-      chartDays.data.labels = pack.days.map(function (d) { return formatES(d.fecha); });
-      chartDays.data.datasets[0].data = pack.days.map(function (d) { return d.muestras; });
+      var series = buildDaysSeries(allRecords || []);
+      paintDaysRangeLabel(series.win);
+      chartDays.data.labels = series.days.map(function (d) { return formatES(d.fecha); });
+      chartDays.data.datasets[0].data = series.days.map(function (d) { return d.muestras; });
+      chartDays.data.datasets[0].label = "Muestras / día";
       chartDays.update("none");
     }
   }
@@ -350,7 +437,8 @@
     var r = range();
     var filtered = filterRecords(all);
     var pack = build(filtered);
-    var sig = packSig(pack, r);
+    var weekWin = twoWeeksWindow();
+    var sig = packSig(pack, r) + "|" + weekWin.desde + "|" + weekWin.hasta;
     if (sig === lastSig && chartUsers && chartDays) {
       lastPack = pack;
       lastRows = pack.users;
@@ -362,7 +450,7 @@
     lastRows._days = pack.days;
     paintRangeLabel(r, pack);
     paintTable(pack.users, r, pack);
-    paintCharts(pack);
+    paintCharts(pack, all);
   }
   function todayIso() {
     var t = new Date();

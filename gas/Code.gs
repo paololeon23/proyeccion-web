@@ -372,7 +372,7 @@ function doGet(e) {
   var action = String(p.action || 'ping').trim().toLowerCase();
   try {
     if (action === 'ping' || action === 'help') {
-      return json_({
+    return json_({
         ok: true,
         api: 'proyecciones',
         version: '1.4.8',
@@ -523,7 +523,7 @@ function appendCartilla_(ss, body) {
   writeMatrixByHeaders_(sheet, startRow, matrix);
   markClientIdDone_(clientId);
 
-  return {
+    return {
     ok: true,
     created: true,
     duplicate: false,
@@ -1168,8 +1168,8 @@ function deleteRegistro_(body) {
         var dn = rowNombre_(direct);
         if (dm === muestra && (!dn || dn === nombre || nombre.indexOf(dn) >= 0 || dn.indexOf(nombre) >= 0)) {
           sheet.deleteRow(wantRow);
-          return {
-            ok: true,
+  return {
+    ok: true,
             deleted: true,
             sheet: SHEET_NAME,
             row: wantRow,
@@ -1242,8 +1242,8 @@ function deleteRegistro_(body) {
     var sheetRow = Number(target._row);
     if (!(sheetRow > 1)) throw new Error('Fila inválida en hoja');
     sheet.deleteRow(sheetRow);
-    return {
-      ok: true,
+  return {
+    ok: true,
       deleted: true,
       sheet: SHEET_NAME,
       row: sheetRow,
