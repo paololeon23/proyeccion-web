@@ -205,12 +205,9 @@
     }
   }
   function todayIso() { return iso(new Date()); }
+  /** No forzar “hoy”: la data de campo suele ser de otros días y dejaba la tabla en 0. */
   function ensureTodayDates() {
-    var t = todayIso();
-    ["f-desde", "f-hasta"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el && !el.value) el.value = t;
-    });
+    /* dejar Desde/Hasta vacíos = ver todos los registros de la API */
   }
   function clearFilters(onChange) {
     ["f-modulo", "f-evaluador", "f-tipo", "f-etapa", "f-semana"].forEach(function (id) {
@@ -220,9 +217,8 @@
       else el.value = "*";
       syncPick(el);
     });
-    var t = todayIso();
-    setDateValue("f-desde", t);
-    setDateValue("f-hasta", t);
+    setDateValue("f-desde", "");
+    setDateValue("f-hasta", "");
     ["q", "q-detalle"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.value = "";
@@ -236,7 +232,7 @@
     if (!el || el.dataset.cal) return;
     el.dataset.cal = "1";
     el.classList.add("is-native");
-    if (!el.value) el.value = todayIso();
+    // Vacío a propósito: sin fecha = sin filtrar por ese extremo
     var box = document.createElement("div");
     box.className = "cal";
     box.innerHTML = '<button type="button" class="cal-btn" aria-haspopup="dialog" aria-expanded="false"><span class="cal-val is-empty">dd/mm/aaaa</span></button><div class="cal-pop" hidden></div>';

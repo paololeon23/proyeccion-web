@@ -70,19 +70,13 @@
     if (f.q) bits.push('Búsqueda "' + f.q + '"');
     return bits.length ? bits.join(" · ") : "Todos los registros";
   }
-  function dedupe(rows) {
-    var cols = (QBE.config && QBE.config.columns) || [];
-    var seen = {};
-    return rows.filter(function (r) {
-      var key = cols.map(function (c) { return String(r[c] == null ? "" : r[c]); }).join("|");
-      if (seen[key]) return false;
-      seen[key] = true;
-      return true;
-    });
-  }
+  /** Una fila de hoja = un registro. Nunca colapsar “duplicados” (bajaba 1706→1612). */
   function rowKey(r) {
+    if (r && (r._row || r._Row)) return "row:" + String(r._row || r._Row);
     var cols = (QBE.config && QBE.config.columns) || [];
-    return cols.map(function (c) { return String(r[c] == null ? "" : r[c]); }).join("|");
+    return cols.map(function (c) { return String(r[c] == null ? "" : r[c]); }).join("|") +
+      "|#" + String((r && r["N° Muestra"]) || "") +
+      "|@" + String((r && r["Hora subida"]) || "");
   }
   function paintNotify() {
     var badge = $("notify-badge");
@@ -138,7 +132,14 @@
   }
   function usePack(next, source, quiet) {
     var raw = (next && next.records) || [];
-    var incoming = dedupe(raw.map(function (r) { return QBE.data.normalize(r); }));
+    var incoming = [];
+    raw.forEach(function (r) {
+      try {
+        incoming.push(QBE.data.normalize(r));
+      } catch (err) {
+        console.warn("Fila omitida (normalize)", err);
+      }
+    });
     incoming.reverse();
     incoming.forEach(function (r, i) { r._ord = i; });
     var fresh = [];
@@ -261,7 +262,7 @@
   function pollOnce() {
     if (document.hidden || busy || pollBusy || !QBE.api || !QBE.api.url()) return;
     pollBusy = true;
-    QBE.api.list({}, { timeoutMs: 12000 }).then(function (data) {
+    QBE.api.list({}, { timeoutMs: 45000 }).then(function (data) {
       usePack(data, "api", true);
     }).catch(function () {}).finally(function () {
       pollBusy = false;

@@ -46,13 +46,18 @@
   }
   function list(filters, opts) {
     opts = opts || {};
-    var params = { limit: opts.limit || 2000 };
+    // GET sin límites: el servidor siempre devuelve todas las filas.
+    var params = {};
     filters = filters || {};
     var key;
     for (key in filters) {
-      if (Object.prototype.hasOwnProperty.call(filters, key)) params[key] = filters[key];
+      if (Object.prototype.hasOwnProperty.call(filters, key)) {
+        if (key === "limit" || key === "limite" || key === "offset") continue;
+        params[key] = filters[key];
+      }
     }
-    return get("list", params, opts.timeoutMs).then(function (data) {
+    var ms = opts.timeoutMs != null ? opts.timeoutMs : 60000;
+    return get("list", params, ms).then(function (data) {
       var rows = data && (data.records || data.registros);
       if (!data || !Array.isArray(rows)) {
         throw { message: "La hoja Proyecciones no devolvió filas." };

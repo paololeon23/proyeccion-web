@@ -375,11 +375,11 @@ function doGet(e) {
     return json_({
         ok: true,
         api: 'proyecciones',
-        version: '1.4.8',
+        version: '1.4.13',
         sheets: [SHEET_EVAL, SHEET_NAME],
         headers: HEADERS,
         evalHeaders: EVAL_HEADERS,
-        acciones: ['proyecciones', 'evaluadores', 'hojas', 'acceso', 'addEvaluador', 'deleteEvaluador', 'deleteRegistro', 'fixHoraArea', 'placeTipo'],
+        acciones: ['proyecciones', 'evaluadores', 'hojas', 'acceso', 'addEvaluador', 'deleteEvaluador', 'deleteRegistro', 'fixHoraArea', 'fixNMuestra', 'placeTipo'],
         ts: nowIso_()
       });
     }
@@ -396,7 +396,7 @@ function doGet(e) {
       return json_({
         ok: true,
         api: 'proyecciones',
-        version: '1.4.8',
+        version: '1.4.13',
         evaluadores: listEvaluadores_(String(p.soloActivos || '') === '1'),
         proyecciones: listProyecciones_(p)
       });
@@ -420,7 +420,7 @@ function doPost(e) {
     var action = String(body.action || 'save').trim();
 
     if (action === 'ping') {
-      return json_({ ok: true, api: 'proyecciones', version: '1.4.8', ts: nowIso_() });
+      return json_({ ok: true, api: 'proyecciones', version: '1.4.13', ts: nowIso_() });
     }
     if (action === 'placeTipo' || action === 'placeTipoColumn') {
       return json_(placeTipoColumn());
@@ -1006,10 +1006,17 @@ function listProyecciones_(p) {
   var campana = String(p.campana || p.campaña || '').trim().toLowerCase();
   var q = String(p.q || '').trim().toLowerCase();
 
+  // Sin filtros de query → TODAS las filas de la hoja (nada se descarta).
+  // Con desde/hasta/módulo/etc. solo si el cliente los manda explícitos.
+  var hasServerFilter = !!(desde || hasta || modulo || turno || lote || dni || campana || q);
   var filtered = [];
   for (var i = 0; i < pack.rows.length; i++) {
     var row = pack.rows[i];
-    if (!row.Lote && !rowHasSample_(row)) continue;
+    if (row['Yema Productiva'] != null) delete row['Yema Productiva'];
+    if (!hasServerFilter) {
+      filtered.push(row);
+      continue;
+    }
     var fecha = fechaKey_(row.Fecha);
     if (desde && fecha && fecha < desde) continue;
     if (hasta && fecha && fecha > hasta) continue;
@@ -1027,22 +1034,21 @@ function listProyecciones_(p) {
       var blob = [row.Lote, row.Nombre, row.Evaluador, row.DNI, row.Modulo, row.Variedad].join(' ').toLowerCase();
       if (blob.indexOf(q) === -1) continue;
     }
-    if (row['Yema Productiva'] != null) delete row['Yema Productiva'];
     filtered.push(row);
   }
 
   var total = filtered.length;
-  var limit = Math.min(2000, Math.max(1, Number(p.limit || p.limite || 500) || 500));
-  var offset = Math.max(0, Number(p.offset || 0) || 0);
-  var page = filtered.slice(offset, offset + limit);
   return {
     ok: true,
     sheet: SHEET_NAME,
     headers: pack.headers,
     total: total,
-    offset: offset,
-    limit: limit,
-    registros: page
+    sheetRows: pack.rows.length,
+    offset: 0,
+    limit: total,
+    returned: total,
+    version: '1.4.13',
+    registros: filtered
   };
 }
 

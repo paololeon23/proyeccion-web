@@ -720,14 +720,14 @@
 }
 #tabla-registros .sticky-c4 {
   left: 19.5rem;
-  min-width: 12.75rem;
-  width: 12.75rem;
-  max-width: 12.75rem;
+  min-width: 14.5rem;
+  width: 14.5rem;
+  max-width: 14.5rem;
   padding-left: 6px;
   padding-right: 6px;
 }
 #tabla-registros .sticky-c5 {
-  left: 32.25rem;
+  left: 34rem;
   min-width: 4.75rem;
   width: 4.75rem;
   max-width: 4.75rem;
@@ -759,7 +759,7 @@ table.he td.col-nombre,
 table.he th[data-key="Nombre"] {
   text-align: center !important;
   white-space: nowrap;
-  min-width: 12.75rem;
+  min-width: 14.5rem;
 }
 
 table.he th.col-fecha,

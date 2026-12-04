@@ -17,7 +17,7 @@
   }
   root.QBE.config = {
     apiUrl: apiUrl,
-    timeoutMs: 20000,
+    timeoutMs: 45000,
     retries: 1,
     empresa: "QBerries",
     pageSize: 10,
