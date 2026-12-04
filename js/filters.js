@@ -205,9 +205,14 @@
     }
   }
   function todayIso() { return iso(new Date()); }
-  /** No forzar “hoy”: la data de campo suele ser de otros días y dejaba la tabla en 0. */
+  /** Desde y Hasta siempre inician (y al limpiar) con la fecha de hoy. */
   function ensureTodayDates() {
-    /* dejar Desde/Hasta vacíos = ver todos los registros de la API */
+    var t = todayIso();
+    ["f-desde", "f-hasta"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.value = t;
+      setDateValue(id, t);
+    });
   }
   function clearFilters(onChange) {
     ["f-modulo", "f-evaluador", "f-tipo", "f-etapa", "f-semana"].forEach(function (id) {
@@ -217,8 +222,7 @@
       else el.value = "*";
       syncPick(el);
     });
-    setDateValue("f-desde", "");
-    setDateValue("f-hasta", "");
+    ensureTodayDates();
     ["q", "q-detalle"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.value = "";
